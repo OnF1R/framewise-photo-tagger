@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3ee">
+  <meta name="description" content="Личная фототека с собственными тегами и автотеггингом через ComfyUI">
+  <title>Framewise — Photo Tagger</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Framewise — на главную">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><b>Framewise</b><small>photo tagger</small></span>
+      </a>
+
+      <label class="search-box" for="searchInput">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m21 21-4.35-4.35m2.35-5.15A7.5 7.5 0 1 1 4 11.5a7.5 7.5 0 0 1 15 0Z"/></svg>
+        <input id="searchInput" type="search" autocomplete="off" placeholder="Искать фото и теги" aria-label="Поиск по фото и тегам">
+        <kbd>/</kbd>
+      </label>
+
+      <div class="topbar-actions">
+        <button class="connection-pill" id="storageStatus" type="button" data-tone="neutral" title="Состояние хранилища" aria-label="Состояние хранилища">
+          <span class="status-dot"></span><span>Хранилище</span>
+        </button>
+        <button class="connection-pill" id="comfyStatus" type="button" data-tone="neutral" title="Состояние ComfyUI" aria-label="Состояние ComfyUI">
+          <span class="status-dot"></span><span>ComfyUI</span>
+        </button>
+        <button class="icon-button" id="jobsButton" type="button" aria-label="Открыть задания ComfyUI" title="Задания">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+          <span class="job-badge" id="jobBadge" hidden>0</span>
+        </button>
+        <button class="primary-button" id="uploadButton" type="button" aria-label="Загрузить фотографии">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v4h14v-4"/></svg>
+          <span>Загрузить</span>
+        </button>
+        <input id="fileInput" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/avif" multiple hidden>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" aria-label="Фильтры по тегам">
+        <div class="sidebar-heading">
+          <div>
+            <span class="eyebrow">Организация</span>
+            <h2>Мои теги</h2>
+          </div>
+          <button class="icon-button small" id="manageTagsButton" type="button" aria-label="Управлять тегами" title="Управлять тегами">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+        <div class="mobile-connections" aria-label="Состояние подключений">
+          <button class="mobile-connection" id="mobileStorageStatus" type="button" data-tone="neutral">
+            <span class="status-dot"></span><span>Хранилище</span>
+          </button>
+          <button class="mobile-connection" id="mobileComfyStatus" type="button" data-tone="neutral">
+            <span class="status-dot"></span><span>ComfyUI</span>
+          </button>
+        </div>
+        <div class="tag-filter-list" id="tagFilterList"></div>
+        <div class="sidebar-note">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8h.01M11 12h1v4h1m8-4a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+          <p>Фильтры по нескольким тегам работают вместе: фото должно содержать каждый выбранный тег.</p>
+        </div>
+      </aside>
+
+      <main class="main-content" id="dropZone">
+        <section class="library-head" aria-labelledby="libraryTitle">
+          <div>
+            <span class="eyebrow">Личная библиотека</span>
+            <h1 id="libraryTitle">Все фотографии</h1>
+            <p id="librarySummary">Загружаем библиотеку…</p>
+          </div>
+          <div class="view-actions">
+            <button class="filter-chip" id="untaggedFilter" type="button" aria-pressed="false">Без тегов</button>
+            <button class="filter-chip" id="suggestionsFilter" type="button" aria-pressed="false">Есть предложения</button>
+            <button class="icon-button" id="refreshButton" type="button" aria-label="Обновить библиотеку" title="Обновить">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5m9.5-3A7 7 0 0 0 6.3 6.3L4 9m16 6-2.3 2.7A7 7 0 0 1 5.5 14"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <div class="active-filters" id="activeFilters" hidden></div>
+        <section class="gallery" id="gallery" aria-live="polite" aria-busy="true"></section>
+
+        <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+          <div class="drop-card">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v4h14v-4"/></svg>
+            <strong>Отпустите фотографии</strong>
+            <span>Они попадут в текущую библиотеку</span>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="bulk-bar" id="bulkBar" hidden>
+    <strong><span id="selectedCount">0</span> выбрано</strong>
+    <label>
+      <span class="sr-only">Тег для массового действия</span>
+      <select id="bulkTagSelect"><option value="">Выберите тег…</option></select>
+    </label>
+    <button class="secondary-button" id="bulkAddTag" type="button">Добавить тег</button>
+    <button class="ghost-button" id="bulkRemoveTag" type="button">Убрать тег</button>
+    <span class="bulk-divider"></span>
+    <button class="secondary-button" id="bulkAutoTag" type="button">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 1.3 4.2L17 9l-3.7 1.8L12 15l-1.3-4.2L7 9l3.7-1.8L12 3Zm6 10 .8 2.2L21 16l-2.2.8L18 19l-.8-2.2L15 16l2.2-.8L18 13Z"/></svg>
+      Автотеги
+    </button>
+    <button class="icon-button small" id="clearSelection" type="button" aria-label="Снять выделение">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+
+  <aside class="inspector" id="inspector" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Карточка фотографии">
+    <div class="inspector-backdrop" data-close-inspector></div>
+    <div class="inspector-panel">
+      <header class="inspector-head">
+        <span class="eyebrow">Карточка фото</span>
+        <div>
+          <button class="icon-button small" id="previousPhoto" type="button" aria-label="Предыдущее фото">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <button class="icon-button small" id="nextPhoto" type="button" aria-label="Следующее фото">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button class="icon-button small" type="button" data-close-inspector aria-label="Закрыть карточку">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+      </header>
+      <div id="inspectorContent" class="inspector-content"></div>
+    </div>
+  </aside>
+
+  <aside class="upload-tray" id="uploadTray" aria-hidden="true" aria-label="Очередь загрузки">
+    <header>
+      <div><span class="eyebrow">Передача файлов</span><h2>Загрузка</h2></div>
+      <button class="icon-button small" id="closeUploadTray" type="button" aria-label="Скрыть очередь загрузки">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <div class="upload-list" id="uploadList" aria-live="polite"></div>
+  </aside>
+
+  <dialog class="modal login-modal" id="loginDialog" aria-labelledby="loginDialogTitle">
+    <form id="loginForm">
+      <div class="login-symbol" aria-hidden="true"><span></span><span></span><span></span></div>
+      <span class="eyebrow">Закрытая фототека</span>
+      <h2 id="loginDialogTitle">Вход во Framewise</h2>
+      <p>Введите пароль приложения. Пароль Google и токены здесь никогда не запрашиваются.</p>
+      <label class="field"><span>Пароль</span><input id="passwordInput" type="password" autocomplete="current-password" required></label>
+      <p class="form-error" id="loginError" role="alert"></p>
+      <button class="primary-button wide" type="submit">Открыть библиотеку</button>
+    </form>
+  </dialog>
+
+  <dialog class="modal tag-modal" id="tagDialog" aria-labelledby="tagDialogTitle">
+    <div class="modal-head">
+      <div><span class="eyebrow">Собственный каталог</span><h2 id="tagDialogTitle">Управление тегами</h2></div>
+      <button class="icon-button small" type="button" data-close-dialog="tagDialog" aria-label="Закрыть">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <form class="tag-form" id="tagForm">
+      <input id="editingTagId" type="hidden">
+      <label class="field grow"><span>Название</span><input id="tagNameInput" maxlength="60" autocomplete="off" required placeholder="Например, Архитектура"></label>
+      <label class="color-field"><span>Цвет</span><input id="tagColorInput" type="color" value="#5d5fef"></label>
+      <button class="primary-button" type="submit" id="tagSubmitButton">Создать</button>
+      <button class="ghost-button" type="button" id="cancelTagEdit" hidden>Отмена</button>
+    </form>
+    <p class="form-error" id="tagFormError" role="alert"></p>
+    <div class="manage-tag-list" id="manageTagList"></div>
+  </dialog>
+
+  <dialog class="modal jobs-modal" id="jobsDialog" aria-labelledby="jobsDialogTitle">
+    <div class="modal-head">
+      <div><span class="eyebrow">ComfyUI</span><h2 id="jobsDialogTitle">Задания автотеггера</h2></div>
+      <button class="icon-button small" type="button" data-close-dialog="jobsDialog" aria-label="Закрыть">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="jobs-list" id="jobsList"></div>
+  </dialog>
+
+  <dialog class="modal confirm-modal" id="confirmDialog" aria-labelledby="confirmTitle">
+    <form method="dialog">
+      <span class="confirm-icon" id="confirmIcon" aria-hidden="true">!</span>
+      <h2 id="confirmTitle">Подтвердите действие</h2>
+      <p id="confirmMessage"></p>
+      <div class="modal-actions">
+        <button class="ghost-button" value="cancel">Отмена</button>
+        <button class="danger-button" id="confirmButton" value="confirm">Удалить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

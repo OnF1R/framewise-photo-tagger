@@ -1,0 +1,8 @@
+.git
+.env
+data
+test
+config/*.api.json
+config/google-service-account*.json
+*.log
+README.md

@@ -1,0 +1,7 @@
+.env
+data/
+config/*.api.json
+config/google-service-account*.json
+*.log
+.DS_Store
+Thumbs.db

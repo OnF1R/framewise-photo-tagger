@@ -1,0 +1,17 @@
+services:
+  photo-tagger:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-8080}:${PORT:-8080}"
+    volumes:
+      - photo-tagger-data:/data
+      - ./config:/config:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  photo-tagger-data:

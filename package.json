@@ -1,0 +1,15 @@
+{
+  "name": "photo-tagger",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-hosted photo tagger with Google Drive storage and ComfyUI automation",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --watch server.mjs",
+    "start": "node server.mjs",
+    "test": "node --test --test-reporter=spec"
+  }
+}
