@@ -73,7 +73,7 @@
           <div>
             <span class="eyebrow">Личная библиотека</span>
             <h1 id="libraryTitle">Все фотографии</h1>
-            <p id="librarySummary">Загружаем библиотеку…</p>
+            <p id="librarySummary" role="status" aria-live="polite" aria-atomic="true">Загружаем библиотеку…</p>
           </div>
           <div class="view-actions">
             <button class="filter-chip" id="untaggedFilter" type="button" aria-pressed="false">Без тегов</button>
@@ -85,7 +85,7 @@
         </section>
 
         <div class="active-filters" id="activeFilters" hidden></div>
-        <section class="gallery" id="gallery" aria-live="polite" aria-busy="true"></section>
+        <section class="gallery" id="gallery" aria-busy="true"></section>
 
         <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
           <div class="drop-card">
