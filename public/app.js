@@ -1,3 +1,5 @@
+import { uploadBusyRetryDelay, uploadWorkersToStart } from './upload-policy.js';
+
 const state = {
   photos: [],
   tags: [],
@@ -446,7 +448,12 @@ function renderJobs() {
 
 function renderUploads() {
   elements.uploadList.innerHTML = state.uploadQueue.map((item) => {
-    const status = { queued: 'Ожидает', uploading: 'Загружается', done: 'Готово', error: item.error || 'Ошибка' }[item.status];
+    const status = {
+      queued: item.busyRetryCount ? `Сервер занят · повтор ${item.busyRetryCount}/24` : 'Ожидает',
+      uploading: 'Загружается',
+      done: 'Готово',
+      error: item.error || 'Ошибка'
+    }[item.status];
     const symbol = item.status === 'done' ? '✓' : item.status === 'error' ? '!' : item.status === 'uploading' ? '↑' : '…';
     return `<div class="upload-item" data-status="${item.status}">
       <span class="upload-thumb">${item.preview ? `<img src="${item.preview}" alt="">` : icon.upload}</span>
@@ -472,6 +479,7 @@ async function refreshStatus() {
     renderStatus();
     renderGallery();
     if (elements.inspector.getAttribute('aria-hidden') === 'false') renderInspector();
+    pumpUploadQueue();
   } catch (error) {
     showToast(error.message, 'error');
   }
@@ -774,6 +782,22 @@ function uploadFile(item) {
         renderUploads();
         finish('unauthorized');
         return;
+      } else if (xhr.status === 429 && payload.error?.code === 'UPLOAD_BUSY') {
+        const retryDelay = uploadBusyRetryDelay(item.busyRetryCount);
+        if (retryDelay !== null) {
+          item.busyRetryCount += 1;
+          item.status = 'queued';
+          item.progress = 0;
+          renderUploads();
+          setTimeout(() => {
+            state.uploadWorkQueue.push(item);
+            pumpUploadQueue();
+          }, retryDelay);
+          finish('retrying');
+          return;
+        }
+        fail(payload.error?.message || 'Сервер долго занят загрузкой файлов');
+        return;
       } else {
         fail(payload.error?.message || `Ошибка ${xhr.status}`);
         return;
@@ -793,7 +817,9 @@ function uploadFile(item) {
 
 function pumpUploadQueue() {
   if (state.uploadPausedForAuth) return;
-  while (state.uploadWorkers < 2 && state.uploadWorkQueue.length > 0) {
+  let workersToStart = uploadWorkersToStart(state.status, state.uploadWorkers, state.uploadWorkQueue.length);
+  while (workersToStart > 0) {
+    workersToStart -= 1;
     state.uploadWorkers += 1;
     (async () => {
       while (!state.uploadPausedForAuth && state.uploadWorkQueue.length > 0) {
@@ -803,7 +829,7 @@ function pumpUploadQueue() {
           state.uploadWorkQueue.unshift(item);
           break;
         }
-        item.resolveDone();
+        if (outcome !== 'retrying') item.resolveDone();
       }
     })().finally(() => {
       state.uploadWorkers -= 1;
@@ -829,6 +855,7 @@ async function uploadFiles(fileList) {
       id: crypto.randomUUID(), file: error ? { name: file.name } : file,
       preview: error ? '' : URL.createObjectURL(file), progress: 0,
       status: error ? 'error' : 'queued',
+      busyRetryCount: 0,
       error,
       done,
       resolveDone

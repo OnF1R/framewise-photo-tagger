@@ -45,7 +45,9 @@ periodically and finalized safely after a process restart.
   shared relational database adapter.
 - The `/data` volume is mandatory in production; it contains the tag database.
 - Uploads are buffered for signature validation, so the server enforces both a
-  size limit and a small global concurrency limit.
+  size limit and a small global concurrency limit. The browser starts with one
+  worker, follows the server-reported limit after the status check and retries
+  temporary saturation from another browser without discarding the selected file.
 - `/healthz` is process liveness; `/readyz` also checks the configured storage
   and is used by the container healthcheck.
 - A service account can upload only to a Google Workspace Shared Drive where it
