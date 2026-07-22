@@ -55,6 +55,18 @@ function checkOrigin(request, config) {
   });
 }
 
+function parseRequestUrl(request) {
+  try {
+    return new URL(request.url, `http://${request.headers.host || 'localhost'}`);
+  } catch (cause) {
+    throw new AppError('Некорректный HTTP-запрос', {
+      status: 400,
+      code: 'INVALID_REQUEST',
+      cause
+    });
+  }
+}
+
 async function connectionState(check, provider) {
   try {
     return await check();
@@ -67,9 +79,9 @@ export function createHandler({ config, repository, storage, comfy, jobManager, 
   let activeUploads = 0;
   return async function handler(request, response) {
     setSecurityHeaders(response);
-    const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
 
     try {
+      const url = parseRequestUrl(request);
       if (url.pathname === '/healthz') {
         return sendJson(response, 200, { ok: true });
       }
